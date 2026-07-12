@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Lista da Semana</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1E2A1F">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #1E2A1F;
+    --bg-2: #263427;
+    --chalk: #F2EFE6;
+    --chalk-dim: #B9C2B5;
+    --line: #3B4B3C;
+    --accent-red: #D65B4A;
+    --accent-yellow: #E8B23B;
+    --accent-blue: #6FA8C9;
+    --accent-green: #7FB56E;
+    --accent-purple: #B08AD1;
+    --accent-brown: #C89364;
+    --done: #5C6B5D;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Inter',system-ui,sans-serif;
+    background: var(--bg);
+    color: var(--chalk);
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #appScroll{
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.02), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(255,255,255,0.02), transparent 40%);
+  }
+  header{
+    padding: 28px 20px 18px;
+    position: sticky;
+    top:0;
+    left:0;
+    right:0;
+    background: var(--bg);
+    border-bottom: 1px dashed var(--line);
+    z-index: 15;
+  }
+  h1{
+    font-family:'Kalam', cursive;
+    font-size: 2rem;
+    margin: 0 0 4px;
+    font-weight:700;
+    letter-spacing: 0.5px;
+  }
+  .subtitle{
+    color: var(--chalk-dim);
+    font-size: 0.85rem;
+    margin-bottom: 14px;
+  }
+  .progress-wrap{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+  .progress-track{
+    flex:1;
+    height: 10px;
+    background: var(--bg-2);
+    border-radius: 6px;
+    overflow:hidden;
+    border: 1px solid var(--line);
+  }
+  .progress-fill{
+    height:100%;
+    background: repeating-linear-gradient(45deg, var(--accent-yellow), var(--accent-yellow) 6px, #f0c968 6px, #f0c968 12px);
+    width:0%;
+    transition: width 0.35s ease;
+  }
+  .progress-label{
+    font-size:0.78rem;
+    color: var(--chalk-dim);
+    min-width: 54px;
+    text-align:right;
+    font-variant-numeric: tabular-nums;
+  }
+  main{
+    padding: 12px 16px 20px;
+    padding-bottom: 100px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  .category{
+    margin-bottom: 22px;
+  }
+  .category-header{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    padding: 6px 2px 8px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .dot{
+    width:10px;height:10px;border-radius:50%;
+    flex-shrink:0;
+  }
+  .category-title{
+    font-family:'Kalam', cursive;
+    font-size: 1.15rem;
+    font-weight:700;
+    flex:1;
+  }
+  .category-count{
+    font-size:0.75rem;
+    color: var(--chalk-dim);
+  }
+  .chevron{
+    color: var(--chalk-dim);
+    transition: transform 0.2s ease;
+    font-size:0.8rem;
+  }
+  .category.collapsed .chevron{ transform: rotate(-90deg); }
+  .category.collapsed .items{ display:none; }
+  .items{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding: 13px 10px;
+    border-radius: 10px;
+    transition: background 0.15s ease;
+    cursor: pointer;
+  }
+  .item:active{ background: var(--bg-2); }
+  .item-name{
+    flex:1;
+    font-size:0.98rem;
+    cursor:pointer;
+  }
+  .item.checked .item-name{
+    color: var(--chalk-dim);
+    text-decoration: line-through;
+    opacity: 0.85;
+  }
+  .item-badge{
+    font-size:0.65rem;
+    color: var(--chalk-dim);
+    border:1px solid var(--line);
+    padding:1px 6px;
+    border-radius:8px;
+    flex-shrink:0;
+  }
+  .qty-badge{
+    color: var(--accent-yellow);
+    border-color: var(--accent-yellow);
+    font-weight: 600;
+  }
+  .qty-inline{
+    width: 46px;
+    flex-shrink: 0;
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--accent-yellow);
+    font-weight: 600;
+    font-size: 0.72rem;
+    border-radius: 8px;
+    padding: 4px 4px;
+    text-align: center;
+    font-family: 'Inter', sans-serif;
+  }
+  .qty-inline::placeholder{ color: var(--chalk-dim); font-weight: 400; }
+  .item.checked .qty-inline{ opacity: 0.6; }
+  .bought-toggle{
+    font-size: 0.78rem;
+    color: var(--chalk-dim);
+    padding: 8px 10px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .bought-toggle:active{ color: var(--chalk); }
+  .cat-empty{
+    font-size: 0.82rem;
+    color: var(--chalk-dim);
+    font-style: italic;
+    padding: 4px 10px 10px;
+  }
+  .del-btn{
+    background:none;
+    border:none;
+    color: var(--chalk-dim);
+    font-size:1.1rem;
+    padding: 4px 8px;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .empty-state{
+    text-align:center;
+    padding: 60px 20px;
+    color: var(--chalk-dim);
+  }
+  .empty-state .big{
+    font-family:'Kalam', cursive;
+    font-size:1.3rem;
+    color: var(--chalk);
+    margin-bottom:6px;
+  }
+  .toolbar{
+    display:flex;
+    gap:8px;
+    margin: 12px 0 0;
+  }
+  .toolbar button{
+    flex:1;
+    background: var(--bg-2);
+    border: 1px solid var(--line);
+    color: var(--chalk);
+    padding: 10px;
+    border-radius: 10px;
+    font-size: 0.82rem;
+    font-family: 'Inter', sans-serif;
+    cursor:pointer;
+  }
+  .toolbar button.danger{ color: var(--accent-red); }
+
+  /* Barra fixa de adicionar item */
+  .toast{
+    position: fixed;
+    left: 50%;
+    bottom: 84px;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--accent-red);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 600;
+    padding: 10px 18px;
+    border-radius: 20px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.35);
+    z-index: 40;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    white-space: nowrap;
+    max-width: 88vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .toast.show{
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  .add-bar{
+    position: fixed;
+    bottom: 0;
+    left:0; right:0;
+    background: var(--bg-2);
+    border-top: 1px solid var(--line);
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    display:flex;
+    gap:6px;
+    z-index: 20;
+  }
+  .add-bar input[type=text]{
+    flex:1;
+    min-width: 0;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--chalk);
+    padding: 12px 10px;
+    border-radius: 10px;
+    font-size: 1rem;
+    font-family:'Inter', sans-serif;
+  }
+  .add-bar select{
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--chalk);
+    border-radius: 10px;
+    padding: 0 4px;
+    font-size: 0.78rem;
+    flex: 0 0 68px;
+    min-width: 0;
+  }
+  .add-bar button{
+    background: var(--accent-yellow);
+    border:none;
+    color: #1E2A1F;
+    font-weight:700;
+    flex: 0 0 42px;
+    border-radius: 10px;
+    font-size: 1.3rem;
+    cursor:pointer;
+  }
+
+  .modal-overlay{
+    position: fixed; inset:0;
+    background: rgba(0,0,0,0.55);
+    display:none;
+    align-items:flex-end;
+    z-index: 30;
+  }
+  .modal-overlay.open{ display:flex; }
+  .modal{
+    background: var(--bg-2);
+    width:100%;
+    border-radius: 18px 18px 0 0;
+    padding: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .modal h3{
+    font-family:'Kalam', cursive;
+    margin:0 0 12px;
+    font-size: 1.2rem;
+  }
+  .modal-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.9rem;
+  }
+  .modal-row:last-child{ border-bottom:none; }
+  .switch{
+    width:42px;height:24px;
+    border-radius: 12px;
+    background: var(--line);
+    position:relative;
+    cursor:pointer;
+    flex-shrink:0;
+  }
+  .switch.on{ background: var(--accent-green); }
+  .switch::after{
+    content:'';
+    position:absolute;
+    top:2px; left:2px;
+    width:20px;height:20px;
+    background:#fff;
+    border-radius:50%;
+    transition: left 0.15s ease;
+  }
+  .switch.on::after{ left:20px; }
+  .modal-close{
+    margin-top: 14px;
+    width:100%;
+    background: var(--accent-yellow);
+    border:none;
+    color:#1E2A1F;
+    font-weight:700;
+    padding: 12px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+
+<div id="appScroll">
+<header>
+  <h1>Lista da Semana 🧺</h1>
+  <div class="subtitle" id="dateLabel"></div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="progress-label" id="progressLabel">0/0</div>
+  </div>
+  <div class="toolbar">
+    <button id="newWeekBtn">🔄 Nova semana</button>
+    <button id="manageBtn">✏️ Editar itens</button>
+    <button id="manageCatBtn">🏷️ Categorias</button>
+  </div>
+</header>
+
+<main>
+  <div id="listContainer"></div>
+
+  <div class="empty-state" id="emptyState" style="display:none;">
+    <div class="big">Sua lista está vazia</div>
+    <div>Adicione itens usando a barra abaixo</div>
+  </div>
+</main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="add-bar">
+  <select id="categorySelect"></select>
+  <input type="text" id="newItemInput" placeholder="Adicionar item..." autocomplete="off">
+  <button id="addBtn">+</button>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h3>Editar itens</h3>
+    <div style="color:var(--chalk-dim); font-size:0.78rem; margin:-6px 0 12px;">Ajuste nome, recorrência ou apague um item</div>
+    <div id="manageList" style="max-height:50vh; overflow-y:auto;"></div>
+    <button class="modal-close" id="closeModal">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="catModalOverlay">
+  <div class="modal">
+    <h3>Categorias</h3>
+    <div id="catList" style="max-height:42vh; overflow-y:auto;"></div>
+    <div style="display:flex; gap:8px; margin-top:14px;">
+      <input type="text" id="newCatInput" placeholder="Nome da nova categoria" style="flex:1; background:var(--bg); border:1px solid var(--line); color:var(--chalk); padding:10px 12px; border-radius:10px; font-size:0.9rem; font-family:'Inter',sans-serif;">
+      <button id="addCatBtn" style="background:var(--accent-yellow); border:none; color:#1E2A1F; font-weight:700; width:46px; border-radius:10px; font-size:1.3rem; cursor:pointer;">+</button>
+    </div>
+    <button class="modal-close" id="closeCatModal">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="confirmModalOverlay">
+  <div class="modal">
+    <h3>Nova semana</h3>
+    <div style="color:var(--chalk-dim); font-size:0.88rem; margin-bottom:18px;">
+      Isso vai desmarcar os itens recorrentes (voltam pra lista) e remover de vez os itens avulsos que já foram comprados. Continuar?
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button id="confirmCancelBtn" style="flex:1; background:var(--bg); border:1px solid var(--line); color:var(--chalk); padding:12px; border-radius:10px; font-size:0.9rem; cursor:pointer;">Cancelar</button>
+      <button id="confirmOkBtn" style="flex:1; background:var(--accent-yellow); border:none; color:#1E2A1F; font-weight:700; padding:12px; border-radius:10px; font-size:0.9rem; cursor:pointer;">Confirmar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_CATEGORIES = [
+  { id: 'hortifruti', label: 'Hortifruti', color: 'var(--accent-green)' },
+  { id: 'acougue', label: 'Açougue', color: 'var(--accent-red)' },
+  { id: 'padaria', label: 'Padaria', color: 'var(--accent-brown)' },
+  { id: 'laticinios', label: 'Laticínios & Frios', color: 'var(--accent-blue)' },
+  { id: 'mercearia', label: 'Mercearia', color: 'var(--accent-yellow)' },
+  { id: 'bebidas', label: 'Bebidas', color: 'var(--accent-purple)' },
+  { id: 'congelados', label: 'Congelados', color: 'var(--accent-blue)' },
+  { id: 'limpeza', label: 'Limpeza', color: 'var(--accent-green)' },
+  { id: 'higiene', label: 'Higiene & Farmácia', color: 'var(--accent-purple)' },
+  { id: 'outros', label: 'Outros', color: 'var(--chalk-dim)' },
+];
+const COLOR_POOL = ['var(--accent-green)','var(--accent-red)','var(--accent-brown)','var(--accent-blue)','var(--accent-yellow)','var(--accent-purple)'];
+
+const CATEGORIES_KEY = 'lista-compras-categories-v1';
+let CATEGORIES = [];
+
+function loadCategories(){
+  try{
+    const stored = JSON.parse(localStorage.getItem(CATEGORIES_KEY));
+    CATEGORIES = (stored && stored.length) ? stored : JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+  }catch(e){
+    CATEGORIES = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+  }
+  saveCategories();
+}
+function saveCategories(){
+  localStorage.setItem(CATEGORIES_KEY, JSON.stringify(CATEGORIES));
+}
+function slugify(str){
+  return str.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'');
+}
+function addCategory(name){
+  const label = name.trim();
+  if(!label) return null;
+  let id = slugify(label) || uid();
+  if(CATEGORIES.some(c => c.id === id)) id = id + '-' + uid().slice(0,4);
+  const color = COLOR_POOL[CATEGORIES.length % COLOR_POOL.length];
+  CATEGORIES.push({ id, label, color });
+  saveCategories();
+  populateCategorySelect();
+  return id;
+}
+function deleteCategory(id){
+  const inUse = items.some(i => i.category === id);
+  if(inUse){
+    alert('Essa categoria tem itens dentro. Mova ou apague os itens antes de remover a categoria.');
+    return;
+  }
+  CATEGORIES = CATEGORIES.filter(c => c.id !== id);
+  saveCategories();
+  populateCategorySelect();
+}
+
+const STORAGE_KEY = 'lista-compras-items-v1';
+const COLLAPSED_KEY = 'lista-compras-collapsed-v1';
+
+let items = [];
+let collapsed = {};
+let showBought = {};
+
+function loadData(){
+  try{
+    items = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+  }catch(e){ items = []; }
+  try{
+    collapsed = JSON.parse(localStorage.getItem(COLLAPSED_KEY)) || {};
+  }catch(e){ collapsed = {}; }
+  dedupeItems();
+}
+function dedupeItems(){
+  const seen = new Map();
+  const result = [];
+  let hadDuplicates = false;
+  items.forEach(it => {
+    const key = it.name.trim().toLowerCase();
+    if(seen.has(key)){
+      hadDuplicates = true;
+      const existing = result[seen.get(key)];
+      if(!existing.qty && it.qty) existing.qty = it.qty;
+      existing.recurring = existing.recurring || it.recurring;
+      existing.checked = existing.checked && it.checked;
+    } else {
+      seen.set(key, result.length);
+      result.push({ ...it });
+    }
+  });
+  items = result;
+  if(hadDuplicates) saveItems();
+}
+function saveItems(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+}
+function saveCollapsed(){
+  localStorage.setItem(COLLAPSED_KEY, JSON.stringify(collapsed));
+}
+
+function uid(){
+  return Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+}
+
+function setDateLabel(){
+  const d = new Date();
+  const fmt = d.toLocaleDateString('pt-BR', { weekday:'long', day:'numeric', month:'long' });
+  document.getElementById('dateLabel').textContent = 'Atualizado em ' + fmt;
+}
+
+function populateCategorySelect(){
+  const sel = document.getElementById('categorySelect');
+  sel.innerHTML = CATEGORIES.map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+}
+
+function render(){
+  const container = document.getElementById('listContainer');
+  const empty = document.getElementById('emptyState');
+  container.innerHTML = '';
+
+  if(items.length === 0){
+    empty.style.display = 'block';
+    empty.querySelector('.big').textContent = 'Sua lista está vazia';
+    empty.querySelector('div:last-child').textContent = 'Adicione itens usando a barra abaixo';
+    updateProgress();
+    return;
+  }
+
+  const totalVisible = items.filter(i => !i.checked).length;
+  if(totalVisible === 0){
+    empty.style.display = 'block';
+    empty.querySelector('.big').textContent = 'Tudo comprado! 🎉';
+    empty.querySelector('div:last-child').textContent = 'Toque em "Nova semana" quando for começar a próxima lista';
+  } else {
+    empty.style.display = 'none';
+  }
+
+  CATEGORIES.forEach(cat => {
+    const catItems = items.filter(i => i.category === cat.id);
+
+    const visibleItems = catItems.filter(i => !i.checked).sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
+    const boughtItems = catItems.filter(i => i.checked).sort((a,b) => a.name.localeCompare(b.name, 'pt-BR'));
+
+    const catEl = document.createElement('div');
+    const isCollapsed = collapsed[cat.id];
+    catEl.className = 'category' + (isCollapsed ? ' collapsed' : '');
+
+    const boughtVisible = showBought[cat.id];
+
+    catEl.innerHTML = `
+      <div class="category-header" data-cat="${cat.id}">
+        <span class="dot" style="background:${cat.color}"></span>
+        <span class="category-title">${cat.label}</span>
+        <span class="category-count">${boughtItems.length}/${catItems.length}</span>
+        <span class="chevron">▾</span>
+      </div>
+      <div class="items">
+        ${catItems.length === 0 ? '<div class="cat-empty">Nenhum item ainda — adicione um abaixo</div>' : ''}
+        ${visibleItems.map(i => itemHTML(i)).join('')}
+        ${boughtItems.length > 0 ? `
+          <div class="bought-toggle" data-cat="${cat.id}">
+            ${boughtVisible ? '▴ ocultar comprados' : `▾ ${boughtItems.length} comprado${boughtItems.length > 1 ? 's' : ''}`}
+          </div>
+          ${boughtVisible ? boughtItems.map(i => itemHTML(i)).join('') : ''}
+        ` : ''}
+      </div>
+    `;
+    container.appendChild(catEl);
+  });
+
+  container.querySelectorAll('.category-header').forEach(h => {
+    h.addEventListener('click', () => {
+      const cat = h.dataset.cat;
+      collapsed[cat] = !collapsed[cat];
+      saveCollapsed();
+      render();
+    });
+  });
+
+  container.querySelectorAll('.bought-toggle').forEach(t => {
+    t.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const cat = t.dataset.cat;
+      showBought[cat] = !showBought[cat];
+      render();
+    });
+  });
+
+  container.querySelectorAll('.item').forEach(el => {
+    const id = el.dataset.id;
+    el.addEventListener('click', () => toggleItem(id));
+  });
+
+  container.querySelectorAll('.qty-inline').forEach(inp => {
+    inp.addEventListener('click', (e) => e.stopPropagation());
+    inp.addEventListener('input', () => {
+      const id = inp.dataset.id;
+      const item = items.find(i => i.id === id);
+      item.qty = inp.value.trim();
+      saveItems();
+    });
+  });
+
+  updateProgress();
+}
+
+function itemHTML(item){
+  return `
+    <div class="item ${item.checked ? 'checked':''}" data-id="${item.id}">
+      <span class="item-name">${escapeHTML(item.name)}</span>
+      <input type="text" class="qty-inline" data-id="${item.id}" value="${escapeHTML(item.qty || '')}" placeholder="qtd">
+      ${item.recurring ? '' : '<span class="item-badge">avulso</span>'}
+    </div>
+  `;
+}
+
+function escapeHTML(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function toggleItem(id){
+  const item = items.find(i => i.id === id);
+  if(item){
+    item.checked = !item.checked;
+    saveItems();
+    render();
+  }
+}
+
+function deleteItem(id){
+  items = items.filter(i => i.id !== id);
+  saveItems();
+  render();
+}
+
+function updateProgress(){
+  const total = items.length;
+  const done = items.filter(i => i.checked).length;
+  const pct = total === 0 ? 0 : Math.round((done/total)*100);
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${done}/${total}`;
+}
+
+let toastTimer = null;
+function showToast(msg){
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+}
+
+function addItem(){
+  const input = document.getElementById('newItemInput');
+  const sel = document.getElementById('categorySelect');
+  const name = input.value.trim();
+  if(!name) return;
+
+  const duplicate = items.find(i => i.name.trim().toLowerCase() === name.toLowerCase());
+  if(duplicate){
+    showToast(`⚠️ "${duplicate.name}" já está na lista`);
+    input.value = '';
+    input.focus();
+    return;
+  }
+
+  items.push({
+    id: uid(),
+    name: name,
+    category: sel.value,
+    checked: false,
+    recurring: true,
+    qty: ''
+  });
+  input.value = '';
+  saveItems();
+  render();
+  input.focus();
+}
+
+function newWeek(){
+  if(items.length === 0) return;
+  document.getElementById('confirmModalOverlay').classList.add('open');
+}
+
+function performNewWeek(){
+  items = items
+    .filter(i => i.recurring || !i.checked)
+    .map(i => ({ ...i, checked: false }));
+  dedupeItems();
+  saveItems();
+  render();
+  document.getElementById('confirmModalOverlay').classList.remove('open');
+  showToast('✅ Lista pronta para a nova semana');
+}
+
+function renderManageList(){
+  const wrap = document.getElementById('manageList');
+  if(items.length === 0){
+    wrap.innerHTML = '<div style="color:var(--chalk-dim); padding:16px 0;">Nenhum item cadastrado ainda.</div>';
+    return;
+  }
+  wrap.innerHTML = [...items].sort((a,b) => a.name.localeCompare(b.name, 'pt-BR')).map(i => `
+    <div class="modal-row" data-id="${i.id}">
+      <input type="text" class="name-edit" data-id="${i.id}" value="${escapeHTML(i.name)}" style="flex:1; min-width:0; background:transparent; border:none; border-bottom:1px dashed var(--line); color:var(--chalk); padding:6px 2px; font-size:0.9rem; font-family:'Inter',sans-serif;">
+      <div style="display:flex; align-items:center; gap:10px; margin-left:10px;">
+        <div class="switch ${i.recurring ? 'on' : ''}" data-id="${i.id}"></div>
+        <button class="del-btn item-del" data-id="${i.id}">✕</button>
+      </div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.item-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      deleteItem(btn.dataset.id);
+      renderManageList();
+    });
+  });
+  wrap.querySelectorAll('.switch').forEach(sw => {
+    sw.addEventListener('click', () => {
+      const id = sw.dataset.id;
+      const item = items.find(i => i.id === id);
+      item.recurring = !item.recurring;
+      sw.classList.toggle('on');
+      saveItems();
+    });
+  });
+  wrap.querySelectorAll('.name-edit').forEach(inp => {
+    inp.addEventListener('input', () => {
+      const id = inp.dataset.id;
+      const item = items.find(i => i.id === id);
+      item.name = inp.value;
+      saveItems();
+    });
+  });
+}
+
+function renderCatList(){
+  const wrap = document.getElementById('catList');
+  wrap.innerHTML = CATEGORIES.map(c => {
+    const count = items.filter(i => i.category === c.id).length;
+    return `
+    <div class="modal-row" data-id="${c.id}">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <span class="dot" style="background:${c.color}"></span>
+        <span>${escapeHTML(c.label)}</span>
+        <span style="color:var(--chalk-dim); font-size:0.75rem;">(${count})</span>
+      </div>
+      <button class="del-btn cat-del" data-id="${c.id}">✕</button>
+    </div>
+  `;
+  }).join('');
+  wrap.querySelectorAll('.cat-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      deleteCategory(btn.dataset.id);
+      renderCatList();
+      render();
+    });
+  });
+}
+
+document.getElementById('manageCatBtn').addEventListener('click', () => {
+  renderCatList();
+  document.getElementById('catModalOverlay').classList.add('open');
+});
+document.getElementById('closeCatModal').addEventListener('click', () => {
+  document.getElementById('catModalOverlay').classList.remove('open');
+  render();
+});
+document.getElementById('catModalOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'catModalOverlay'){
+    document.getElementById('catModalOverlay').classList.remove('open');
+    render();
+  }
+});
+document.getElementById('addCatBtn').addEventListener('click', () => {
+  const input = document.getElementById('newCatInput');
+  const newId = addCategory(input.value);
+  input.value = '';
+  if(newId){
+    document.getElementById('categorySelect').value = newId;
+    document.getElementById('catModalOverlay').classList.remove('open');
+    render();
+    document.getElementById('newItemInput').focus();
+  }
+});
+document.getElementById('newCatInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter'){
+    const input = document.getElementById('newCatInput');
+    const newId = addCategory(input.value);
+    input.value = '';
+    if(newId){
+      document.getElementById('categorySelect').value = newId;
+      document.getElementById('catModalOverlay').classList.remove('open');
+      render();
+      document.getElementById('newItemInput').focus();
+    }
+  }
+});
+
+document.getElementById('addBtn').addEventListener('click', addItem);
+document.getElementById('newItemInput').addEventListener('keydown', (e) => {
+  if(e.key === 'Enter') addItem();
+});
+document.getElementById('newWeekBtn').addEventListener('click', newWeek);
+document.getElementById('confirmOkBtn').addEventListener('click', performNewWeek);
+document.getElementById('confirmCancelBtn').addEventListener('click', () => {
+  document.getElementById('confirmModalOverlay').classList.remove('open');
+});
+document.getElementById('confirmModalOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'confirmModalOverlay'){
+    document.getElementById('confirmModalOverlay').classList.remove('open');
+  }
+});
+document.getElementById('manageBtn').addEventListener('click', () => {
+  renderManageList();
+  document.getElementById('modalOverlay').classList.add('open');
+});
+document.getElementById('closeModal').addEventListener('click', () => {
+  document.getElementById('modalOverlay').classList.remove('open');
+  render();
+});
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'modalOverlay'){
+    document.getElementById('modalOverlay').classList.remove('open');
+    render();
+  }
+});
+
+// Seed inicial (apenas na primeira visita, lista de exemplo)
+function seedIfEmpty(){
+  if(localStorage.getItem(STORAGE_KEY) !== null) return;
+  items = [
+    { id: uid(), name: 'Banana', category: 'hortifruti', checked:false, recurring:true, qty:'1 penca' },
+    { id: uid(), name: 'Alface', category: 'hortifruti', checked:false, recurring:true, qty:'1' },
+    { id: uid(), name: 'Leite', category: 'laticinios', checked:false, recurring:true, qty:'2L' },
+    { id: uid(), name: 'Café', category: 'mercearia', checked:false, recurring:true, qty:'500g' },
+    { id: uid(), name: 'Papel higiênico', category: 'higiene', checked:false, recurring:true, qty:'12un' },
+  ];
+  saveItems();
+}
+
+// PWA: registro do service worker (funciona quando hospedado em servidor/HTTPS)
+if('serviceWorker' in navigator){
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+loadData();
+loadCategories();
+seedIfEmpty();
+populateCategorySelect();
+setDateLabel();
+render();
+</script>
+</body>
+</html>
