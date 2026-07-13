@@ -378,6 +378,7 @@
     <button id="newWeekBtn">🔄 Nova semana</button>
     <button id="manageBtn">✏️ Editar itens</button>
     <button id="manageCatBtn">🏷️ Categorias</button>
+    <button id="backupBtn">💾 Backup</button>
   </div>
 </header>
 
@@ -417,6 +418,27 @@
       <button id="addCatBtn" style="background:var(--accent-yellow); border:none; color:#1E2A1F; font-weight:700; width:46px; border-radius:10px; font-size:1.3rem; cursor:pointer;">+</button>
     </div>
     <button class="modal-close" id="closeCatModal">Fechar</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="backupModalOverlay">
+  <div class="modal">
+    <h3>Backup</h3>
+    <div style="color:var(--chalk-dim); font-size:0.85rem; margin-bottom:14px;">
+      Exporte seus itens e categorias para um arquivo, ou restaure a partir de um backup salvo.
+    </div>
+    <button class="modal-close" id="btnExportar" style="margin-bottom:12px;">⬇️ Exportar backup (.json)</button>
+
+    <div style="border-top:1px dashed var(--line); padding-top:14px;">
+      <label for="f-importar" style="display:block; text-align:center; background:var(--bg); border:1px solid var(--line); color:var(--chalk); padding:12px; border-radius:10px; font-size:0.9rem; cursor:pointer; margin-bottom:8px;">
+        📂 Escolher arquivo de backup
+      </label>
+      <input type="file" id="f-importar" accept="application/json" style="display:none;">
+      <div id="importFileName" style="color:var(--chalk-dim); font-size:0.78rem; text-align:center; margin-bottom:10px; min-height:1.1em;"></div>
+      <button class="modal-close" id="btnImportar" style="background:var(--accent-red); color:#fff;">Restaurar este arquivo</button>
+    </div>
+
+    <button class="modal-close" id="closeBackupModal" style="background:var(--bg); color:var(--chalk); border:1px solid var(--line); margin-top:14px;">Fechar</button>
   </div>
 </div>
 
@@ -875,6 +897,92 @@ function seedIfEmpty(){
   ];
   saveItems();
 }
+
+// ===== Backup: exportar e importar =====
+function exportarBackup(){
+  const backup = {
+    tipo: 'lista-compras-backup',
+    versao: 1,
+    dataExportacao: new Date().toISOString(),
+    items: items,
+    categories: CATEGORIES
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dataStr = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `backup_lista_${dataStr}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  try{ localStorage.setItem('lista_last_backup', new Date().toISOString()); }catch(e){}
+  showToast('✅ Backup baixado');
+}
+
+let arquivoBackupSelecionado = null;
+
+document.getElementById('f-importar').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  arquivoBackupSelecionado = file || null;
+  document.getElementById('importFileName').textContent = file ? file.name : '';
+});
+
+document.getElementById('btnImportar').addEventListener('click', () => {
+  if(!arquivoBackupSelecionado){
+    showToast('⚠️ Escolha um arquivo primeiro');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try{
+      const data = JSON.parse(e.target.result);
+      if(!data.items || !Array.isArray(data.items)){
+        showToast('⚠️ Arquivo inválido');
+        return;
+      }
+      const qtdItens = data.items.length;
+      const dataBackup = data.dataExportacao
+        ? new Date(data.dataExportacao).toLocaleString('pt-BR')
+        : 'desconhecida';
+      const confirmar = confirm(
+        `Esse backup tem ${qtdItens} item(ns), feito em ${dataBackup}.\n\nIsso vai SUBSTITUIR a lista atual. Continuar?`
+      );
+      if(!confirmar) return;
+
+      items = data.items;
+      if(data.categories && Array.isArray(data.categories)){
+        CATEGORIES = data.categories;
+        saveCategories();
+      }
+      saveItems();
+      populateCategorySelect();
+      render();
+      document.getElementById('backupModalOverlay').classList.remove('open');
+      arquivoBackupSelecionado = null;
+      document.getElementById('f-importar').value = '';
+      document.getElementById('importFileName').textContent = '';
+      showToast('✅ Backup restaurado');
+    }catch(err){
+      showToast('⚠️ Não consegui ler o arquivo');
+    }
+  };
+  reader.readAsText(arquivoBackupSelecionado);
+});
+
+document.getElementById('btnExportar').addEventListener('click', exportarBackup);
+document.getElementById('backupBtn').addEventListener('click', () => {
+  document.getElementById('backupModalOverlay').classList.add('open');
+});
+document.getElementById('closeBackupModal').addEventListener('click', () => {
+  document.getElementById('backupModalOverlay').classList.remove('open');
+});
+document.getElementById('backupModalOverlay').addEventListener('click', (e) => {
+  if(e.target.id === 'backupModalOverlay'){
+    document.getElementById('backupModalOverlay').classList.remove('open');
+  }
+});
 
 // PWA: registro do service worker (funciona quando hospedado em servidor/HTTPS)
 if('serviceWorker' in navigator){
